@@ -139,7 +139,14 @@ class MpvPlaybackEngine(
 
         val pending = pendingSource
         pendingSource = null
-        if (pending != null) loadNow(pending) else EngineResult.Ok
+        if (pending != null) return@onNative loadNow(pending)
+        // A paused video does not redraw into a new Surface by itself (seen on the Note 30).
+        // A zero-length exact seek makes mpv render the current frame again.
+        val phase = _state.value.phase
+        if (_state.value.paused && (phase == PlaybackPhase.READY || phase == PlaybackPhase.ENDED)) {
+            logIfFailed("redraw seek", backend.command(listOf(MpvCmd.SEEK, "0", "relative+exact")))
+        }
+        EngineResult.Ok
     }
 
     override suspend fun surfaceSizeChanged(width: Int, height: Int): EngineResult = onNative {
@@ -358,7 +365,7 @@ class MpvPlaybackEngine(
     }
 
     private companion object {
-        const val MAX_LOG_LINES = 300
+        const val MAX_LOG_LINES = 1500
 
         val OBSERVED = listOf(
             MpvProp.TIME_POS to MpvFormat.DOUBLE,
