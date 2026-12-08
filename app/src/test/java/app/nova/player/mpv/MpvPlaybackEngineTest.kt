@@ -317,11 +317,11 @@ class MpvPlaybackEngineTest {
     @Test
     fun logBufferIsBoundedAndTrimmed() {
         started()
-        repeat(500) { engine.onLog("cplayer", MpvLogLevel.INFO, "line $it\n") }
+        repeat(2000) { engine.onLog("cplayer", MpvLogLevel.INFO, "line $it\n") }
         val logs = engine.logs.value
-        assertEquals(300, logs.size)
-        assertEquals("line 499", logs.last().text)
-        assertEquals("line 200", logs.first().text)
+        assertEquals(1500, logs.size)
+        assertEquals("line 1999", logs.last().text)
+        assertEquals("line 500", logs.first().text)
     }
 
     // ---- release ----
@@ -346,5 +346,15 @@ class MpvPlaybackEngineTest {
         assertEquals("android", options["gpu-context"])
         assertEquals("yes", options["opengl-es"])
         assertEquals("no", options["force-window"])
+    }
+
+    @Test
+    fun reattachWhilePausedForcesARedraw() = runBlocking {
+        startedWithSurface()
+        engine.onEvent(MpvEvent.FILE_LOADED)
+        engine.detachSurface()
+        backend.calls.clear()
+        engine.attachSurface(surface)
+        assertTrue(backend.calls.contains("cmd:seek 0 relative+exact"))
     }
 }
