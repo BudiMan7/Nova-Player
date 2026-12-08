@@ -256,8 +256,14 @@ class MainActivity : Activity() {
         if (entries.isEmpty()) appendLine("(player not running)")
         for (e in entries) appendLine("%-18s %s".format(e.label, e.value ?: "n/a"))
         appendLine()
-        appendLine("-- mpv log (last 40) --")
-        for (l in engine.logs.value.takeLast(40)) {
+        val all = engine.logs.value
+        appendLine("-- decoder lines (hwdec / mediacodec / vd) --")
+        for (l in all.filter { Regex("hwdec|mediacodec|vd|ffmpeg", RegexOption.IGNORE_CASE).containsMatchIn(it.prefix + it.text) }.takeLast(25)) {
+            appendLine("[${MpvLogLevel.label(l.level)}] ${l.prefix}: ${l.text}")
+        }
+        appendLine()
+        appendLine("-- mpv log (last 25) --")
+        for (l in all.takeLast(25)) {
             appendLine("[${MpvLogLevel.label(l.level)}] ${l.prefix}: ${l.text}")
         }
     }
